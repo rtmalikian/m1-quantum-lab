@@ -3,29 +3,532 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>M1 Quantum Lab — Apple Silicon Quantum Computing Simulator</title>
-  <meta name="description" content="Apple Silicon friendly quantum computing simulator for Bell states, Grover search, QFT, and state-vector learning on an M1 iMac." />
+  <title>Quantum Mac Lab — Interactive Quantum Simulator for Apple Silicon and Intel Macs</title>
+  <meta name="description" content="A sci-fi interactive quantum circuit simulator for modern Macs — Apple Silicon, Intel Mac, and portable Python hosts, not just M1." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { margin: 0; background: #020617; color: #e2e8f0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
-    main { max-width: 1100px; margin: auto; padding: 64px 24px; }
-    h1 { font-size: clamp(42px, 7vw, 82px); line-height: .92; margin: 0; letter-spacing: -0.06em; }
-    .gradient { background: linear-gradient(90deg, #38bdf8, #a78bfa, #f0abfc); -webkit-background-clip: text; color: transparent; }
-    p { font-size: 20px; color: #cbd5e1; line-height: 1.6; max-width: 780px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; margin-top: 34px; }
-    .card { border: 1px solid rgba(125, 211, 252, .45); border-radius: 24px; padding: 24px; background: rgba(15, 23, 42, .86); box-shadow: 0 20px 70px rgba(56, 189, 248, .12); }
-    .card h2 { color: #7dd3fc; margin: 0 0 10px; }
-    code { color: #86efac; }
+    :root {
+      --bg: #03040b;
+      --panel: rgba(8, 12, 27, 0.76);
+      --panel-2: rgba(16, 24, 48, 0.62);
+      --line: rgba(145, 231, 255, 0.22);
+      --line-strong: rgba(124, 247, 255, 0.58);
+      --text: #f8fbff;
+      --muted: rgba(221, 235, 255, 0.68);
+      --faint: rgba(221, 235, 255, 0.42);
+      --cyan: #7df9ff;
+      --violet: #a78bfa;
+      --pink: #ff4fd8;
+      --green: #8cffb8;
+      --amber: #ffd166;
+      --danger: #ff6b9d;
+      --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 18% 12%, rgba(125, 249, 255, 0.22), transparent 28%),
+        radial-gradient(circle at 82% 4%, rgba(255, 79, 216, 0.16), transparent 31%),
+        radial-gradient(circle at 68% 72%, rgba(167, 139, 250, 0.16), transparent 35%),
+        linear-gradient(180deg, #02030a 0%, #050817 44%, #02030a 100%);
+      font-family: var(--sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(125,249,255,.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(125,249,255,.05) 1px, transparent 1px);
+      background-size: 58px 58px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,.82), transparent 82%);
+      z-index: -2;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      background: repeating-linear-gradient(to bottom, rgba(255,255,255,.035) 0, rgba(255,255,255,.035) 1px, transparent 1px, transparent 6px);
+      mix-blend-mode: overlay;
+      opacity: .22;
+    }
+
+    .stars {
+      position: fixed;
+      inset: -20%;
+      pointer-events: none;
+      z-index: -1;
+      background-image:
+        radial-gradient(circle, rgba(255,255,255,.9) 0 1px, transparent 1.5px),
+        radial-gradient(circle, rgba(125,249,255,.7) 0 1px, transparent 1.4px),
+        radial-gradient(circle, rgba(255,79,216,.72) 0 1px, transparent 1.2px);
+      background-size: 170px 170px, 260px 260px, 340px 340px;
+      animation: drift 38s linear infinite;
+      opacity: .42;
+    }
+
+    @keyframes drift { from { transform: translate3d(0,0,0) rotate(0deg); } to { transform: translate3d(4%, 5%, 0) rotate(1deg); } }
+    @keyframes pulse { 0%,100% { opacity: .58; filter: blur(.2px); } 50% { opacity: 1; filter: blur(0); } }
+    @keyframes sweep { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
+
+    .shell { width: min(1480px, calc(100vw - 36px)); margin: 0 auto; padding: 24px 0 64px; }
+    nav { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 0 34px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .16em; font-size: 13px; color: var(--muted); }
+    .brand-mark { width: 34px; height: 34px; border: 1px solid var(--line-strong); display: grid; place-items: center; position: relative; background: rgba(125,249,255,.06); box-shadow: 0 0 28px rgba(125,249,255,.24), inset 0 0 18px rgba(125,249,255,.14); }
+    .brand-mark::before, .brand-mark::after { content: ''; position: absolute; border: 1px solid rgba(125,249,255,.55); border-radius: 999px; width: 30px; height: 11px; transform: rotate(38deg); }
+    .brand-mark::after { transform: rotate(-38deg); border-color: rgba(255,79,216,.48); }
+    .nav-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    a, button, input, select { font: inherit; }
+    .chip, .button, .gate, .preset {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.035);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color .18s ease, background .18s ease, transform .18s ease, box-shadow .18s ease;
+      text-decoration: none;
+    }
+    .button.primary { background: linear-gradient(135deg, rgba(125,249,255,.92), rgba(167,139,250,.88)); color: #061019; border-color: rgba(255,255,255,.7); font-weight: 700; box-shadow: 0 0 36px rgba(125,249,255,.22); }
+    .chip:hover, .button:hover, .gate:hover, .preset:hover { border-color: var(--line-strong); transform: translateY(-1px); box-shadow: 0 0 32px rgba(125,249,255,.14); }
+
+    .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(380px, .95fr); gap: 28px; align-items: stretch; }
+    .hero-copy { padding: clamp(28px, 5vw, 70px) 0; }
+    .eyebrow { display: inline-flex; gap: 10px; align-items: center; color: var(--cyan); font-family: var(--mono); text-transform: uppercase; letter-spacing: .18em; font-size: 12px; margin-bottom: 18px; }
+    .eyebrow::before { content: ''; width: 34px; height: 1px; background: linear-gradient(90deg, transparent, var(--cyan)); }
+    h1 { margin: 0; max-width: 960px; font-family: var(--mono); font-weight: 300; letter-spacing: -.075em; line-height: .88; font-size: clamp(54px, 9vw, 132px); text-transform: uppercase; }
+    .gradient { background: linear-gradient(90deg, #fff, var(--cyan) 32%, var(--violet) 70%, var(--pink)); -webkit-background-clip: text; color: transparent; text-shadow: 0 0 34px rgba(125,249,255,.16); }
+    .lede { color: var(--muted); font-size: clamp(17px, 2vw, 22px); line-height: 1.6; max-width: 760px; margin: 24px 0 30px; }
+    .hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 780px; }
+    .stat { border: 1px solid var(--line); background: rgba(255,255,255,.035); padding: 14px; position: relative; overflow: hidden; }
+    .stat::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(125,249,255,.10), transparent); animation: sweep 5.8s linear infinite; }
+    .stat b { display: block; font-family: var(--mono); font-size: 24px; color: var(--cyan); }
+    .stat span { color: var(--faint); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+
+    .panel { border: 1px solid var(--line); background: linear-gradient(180deg, rgba(12, 18, 36, .82), rgba(5, 8, 18, .76)); box-shadow: 0 0 0 1px rgba(255,255,255,.03), 0 28px 120px rgba(0,0,0,.44), inset 0 0 42px rgba(125,249,255,.045); backdrop-filter: blur(18px); position: relative; overflow: hidden; }
+    .panel::before { content: ''; position: absolute; inset: 0; pointer-events: none; border: 1px solid rgba(255,255,255,.035); }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.025); }
+    .panel-title { font-family: var(--mono); text-transform: uppercase; letter-spacing: .12em; font-size: 12px; color: var(--muted); }
+    .lights { display: flex; gap: 7px; }
+    .light { width: 9px; height: 9px; border-radius: 999px; background: var(--cyan); box-shadow: 0 0 16px currentColor; opacity: .75; }
+    .light:nth-child(2) { background: var(--violet); }
+    .light:nth-child(3) { background: var(--pink); }
+
+    .orbital { min-height: 520px; display: grid; place-items: center; padding: 18px; }
+    canvas { max-width: 100%; }
+    #blochCanvas { width: 100%; height: 430px; border: 1px solid rgba(125,249,255,.12); background: radial-gradient(circle at center, rgba(125,249,255,.08), transparent 62%); }
+
+    .lab { margin-top: 28px; display: grid; grid-template-columns: 340px minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
+    .stack { display: grid; gap: 18px; }
+    .section-pad { padding: 18px; }
+    .field { display: grid; gap: 8px; margin-bottom: 16px; }
+    label { color: var(--muted); font-size: 12px; font-family: var(--mono); letter-spacing: .09em; text-transform: uppercase; }
+    input[type='range'] { accent-color: var(--cyan); width: 100%; }
+    select { width: 100%; color: var(--text); background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; }
+    .value-row { display: flex; justify-content: space-between; color: var(--faint); font-family: var(--mono); font-size: 12px; }
+    .presets, .gates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .preset.active, .gate.active { background: rgba(125,249,255,.12); border-color: var(--line-strong); color: var(--cyan); }
+    .gate { border-radius: 12px; min-height: 52px; }
+
+    .circuit { display: grid; gap: 16px; }
+    .wire { display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: center; }
+    .wire-label { font-family: var(--mono); color: var(--cyan); font-size: 13px; }
+    .wire-track { height: 42px; position: relative; border-top: 1px dashed rgba(125,249,255,.32); display: flex; align-items: center; gap: 10px; }
+    .node { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line-strong); color: #031019; background: linear-gradient(135deg, var(--cyan), var(--violet)); font-family: var(--mono); font-weight: 800; box-shadow: 0 0 22px rgba(125,249,255,.3); }
+    .node.phase { background: linear-gradient(135deg, var(--pink), var(--violet)); }
+    .node.control { border-radius: 999px; width: 18px; height: 18px; background: var(--pink); color: transparent; }
+
+    #probabilityChart { display: grid; gap: 9px; margin-top: 10px; }
+    .bar-row { display: grid; grid-template-columns: 64px 1fr 62px; gap: 10px; align-items: center; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .bar-shell { height: 16px; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.06); overflow: hidden; position: relative; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--violet), var(--pink)); box-shadow: 0 0 18px rgba(125,249,255,.38); min-width: 1px; }
+    .readout { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+    .metric { border: 1px solid var(--line); padding: 12px; background: rgba(255,255,255,.028); }
+    .metric b { display: block; color: var(--green); font-family: var(--mono); font-size: 18px; }
+    .metric span { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+    .terminal { min-height: 148px; padding: 14px; color: var(--green); background: rgba(0,0,0,.32); border: 1px solid rgba(140,255,184,.18); font-family: var(--mono); font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow: auto; }
+    .capacity-card { margin-top: 12px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+
+    .feature-grid { margin-top: 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .feature { padding: 18px; min-height: 170px; }
+    .feature h3 { margin: 0 0 10px; font-family: var(--mono); color: var(--cyan); letter-spacing: -.04em; font-size: 20px; }
+    .feature p { margin: 0; color: var(--muted); line-height: 1.55; }
+
+    @media (max-width: 1180px) {
+      .hero, .lab { grid-template-columns: 1fr; }
+      .orbital { min-height: 420px; }
+      .feature-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .shell { width: min(100% - 22px, 1480px); padding-top: 12px; }
+      nav, .nav-actions { align-items: flex-start; }
+      nav { flex-direction: column; }
+      .hero-stats, .readout { grid-template-columns: 1fr; }
+      .presets, .gates { grid-template-columns: 1fr; }
+      h1 { font-size: clamp(44px, 18vw, 74px); }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1><span class="gradient">M1 Quantum Lab</span><br/>Quantum simulation on Apple Silicon.</h1>
-    <p>Run Bell states, GHZ entanglement, Grover search, and QFT locally on a 2021 M1 iMac with a transparent dense state-vector simulator.</p>
-    <div class="grid">
-      <section class="card"><h2>Apple Silicon-aware</h2><p>ARM64 NumPy vectors, <code>complex64</code> amplitudes, hardware capacity estimates.</p></section>
-      <section class="card"><h2>Quantum algorithms</h2><p>Bell, GHZ, Grover, QFT, random circuits, measurement probabilities, and samples.</p></section>
-      <section class="card"><h2>Honest limits</h2><p>Simulator, not a QPU. Shows the exponential memory wall real quantum hardware is meant to beat.</p></section>
-    </div>
-  </main>
+  <div class="stars" aria-hidden="true"></div>
+  <div class="shell">
+    <nav>
+      <div class="brand"><span class="brand-mark">Q</span><span>Quantum Mac Lab</span></div>
+      <div class="nav-actions">
+        <a class="button" href="https://github.com/rtmalikian/m1-quantum-lab">GitHub</a>
+        <a class="button primary" href="#lab">Launch Simulator</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <section class="hero-copy">
+        <div class="eyebrow">not just M1 • Apple Silicon + Intel Mac</div>
+        <h1><span class="gradient">Quantum</span><br/>Mac Lab</h1>
+        <p class="lede">A sci-fi interactive quantum simulator for Macs. Build tiny circuits, watch probability amplitudes interfere, sample measurements, and estimate how far your Apple Silicon or Intel Mac can go before the classical memory wall hits.</p>
+        <div class="hero-stats">
+          <div class="stat"><b id="heroQubits">4</b><span>live qubits</span></div>
+          <div class="stat"><b id="heroStates">16</b><span>basis states</span></div>
+          <div class="stat"><b id="heroPeak">96.1%</b><span>top outcome</span></div>
+        </div>
+      </section>
+      <section class="panel orbital" aria-label="Animated quantum visualization">
+        <div class="panel-header" style="position:absolute;top:0;left:0;right:0;z-index:2"><span class="panel-title">Bloch-field visualizer</span><div class="lights"><i class="light"></i><i class="light"></i><i class="light"></i></div></div>
+        <canvas id="blochCanvas" width="760" height="520"></canvas>
+      </section>
+    </header>
+
+    <main id="lab" class="lab">
+      <aside class="stack">
+        <section class="panel section-pad">
+          <div class="panel-header" style="margin:-18px -18px 18px"><span class="panel-title">Preset algorithms</span><div class="lights"><i class="light"></i><i class="light"></i></div></div>
+          <div class="presets">
+            <button class="preset active" data-preset="bell">Bell</button>
+            <button class="preset" data-preset="ghz">GHZ</button>
+            <button class="preset" data-preset="grover">Grover</button>
+            <button class="preset" data-preset="qft">QFT</button>
+          </div>
+        </section>
+
+        <section class="panel section-pad">
+          <div class="panel-header" style="margin:-18px -18px 18px"><span class="panel-title">Mac compatibility</span></div>
+          <div class="field">
+            <label for="machineType">Target machine</label>
+            <select id="machineType">
+              <option value="apple">Apple Silicon Mac</option>
+              <option value="intel">Intel Mac</option>
+              <option value="portable">Portable Python host</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ramRange">RAM for dense simulation</label>
+            <input id="ramRange" type="range" min="8" max="128" value="16" step="8">
+            <div class="value-row"><span id="ramLabel">16 GiB</span><span>complex64</span></div>
+          </div>
+          <div class="capacity-card" id="capacityText"></div>
+        </section>
+      </aside>
+
+      <section class="panel section-pad">
+        <div class="panel-header" style="margin:-18px -18px 18px"><span class="panel-title">Circuit cockpit</span><div class="lights"><i class="light"></i><i class="light"></i><i class="light"></i></div></div>
+        <div class="field">
+          <label for="qubitCount">Qubit count</label>
+          <input id="qubitCount" type="range" min="2" max="6" value="4" step="1">
+          <div class="value-row"><span id="qubitLabel">4 qubits</span><span id="stateLabel">16 amplitudes</span></div>
+        </div>
+        <div class="circuit" id="circuitView" aria-label="Quantum circuit visualization"></div>
+        <div style="height:16px"></div>
+        <div class="gates" aria-label="Gate controls">
+          <button class="gate" data-gate="h">Add H layer</button>
+          <button class="gate" data-gate="x">Flip target X</button>
+          <button class="gate" data-gate="z">Phase Z</button>
+          <button class="gate" data-gate="cnot">Entangle CNOT</button>
+        </div>
+      </section>
+
+      <aside class="stack">
+        <section class="panel section-pad">
+          <div class="panel-header" style="margin:-18px -18px 18px"><span class="panel-title">Probability collapse</span></div>
+          <div class="readout">
+            <div class="metric"><b id="topState">|1000&gt;</b><span>most likely</span></div>
+            <div class="metric"><b id="normState">1.000</b><span>state norm</span></div>
+          </div>
+          <div id="probabilityChart" aria-label="Measurement probability chart"></div>
+        </section>
+        <section class="panel section-pad">
+          <div class="panel-header" style="margin:-18px -18px 18px"><span class="panel-title">Quantum telemetry</span></div>
+          <div class="terminal" id="terminalLog"></div>
+        </section>
+      </aside>
+    </main>
+
+    <section class="feature-grid">
+      <article class="panel feature"><h3>Universal Mac path</h3><p>Supports Apple Silicon and Intel Mac as classical simulators. The Python package now classifies host families instead of assuming every machine is an M1 iMac.</p></article>
+      <article class="panel feature"><h3>Interactive interference</h3><p>Preset circuits and live gate controls update amplitudes, probabilities, circuit wires, telemetry, and the animated quantum field instantly.</p></article>
+      <article class="panel feature"><h3>Honest physics</h3><p>This is a dense state-vector simulator, not a physical QPU. It visualizes superposition and entanglement while showing the exponential memory limit.</p></article>
+    </section>
+  </div>
+
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+    let activePreset = 'grover';
+    let manualGates = [];
+    let lastState = [];
+    let animationTick = 0;
+
+    function c(re, im = 0) { return { re, im }; }
+    function add(a, b) { return c(a.re + b.re, a.im + b.im); }
+    function sub(a, b) { return c(a.re - b.re, a.im - b.im); }
+    function mul(a, b) { return c(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re); }
+    function mag2(a) { return a.re * a.re + a.im * a.im; }
+    function phase(theta) { return c(Math.cos(theta), Math.sin(theta)); }
+    function cloneState(state) { return state.map(a => c(a.re, a.im)); }
+
+    function zeroState(n) {
+      const state = Array.from({ length: 1 << n }, () => c(0, 0));
+      state[0] = c(1, 0);
+      return state;
+    }
+
+    function applyGate(state, n, gate, qubit) {
+      const step = 1 << qubit;
+      const block = step << 1;
+      const out = cloneState(state);
+      for (let base = 0; base < state.length; base += block) {
+        for (let offset = 0; offset < step; offset++) {
+          const i0 = base + offset;
+          const i1 = i0 + step;
+          const a = state[i0];
+          const b = state[i1];
+          if (gate === 'h') {
+            out[i0] = c((a.re + b.re) / Math.SQRT2, (a.im + b.im) / Math.SQRT2);
+            out[i1] = c((a.re - b.re) / Math.SQRT2, (a.im - b.im) / Math.SQRT2);
+          } else if (gate === 'x') {
+            out[i0] = c(b.re, b.im);
+            out[i1] = c(a.re, a.im);
+          } else if (gate === 'z') {
+            out[i0] = c(a.re, a.im);
+            out[i1] = c(-b.re, -b.im);
+          }
+        }
+      }
+      return out;
+    }
+
+    function applyCnot(state, n, control, target) {
+      const out = cloneState(state);
+      for (let i = 0; i < state.length; i++) {
+        if (((i >> control) & 1) && !((i >> target) & 1)) {
+          const j = i ^ (1 << target);
+          out[i] = state[j];
+          out[j] = state[i];
+        }
+      }
+      return out;
+    }
+
+    function oraclePhaseFlip(state, marked) {
+      const out = cloneState(state);
+      out[marked] = c(-out[marked].re, -out[marked].im);
+      return out;
+    }
+
+    function diffuser(state) {
+      const mean = state.reduce((acc, a) => add(acc, a), c(0, 0));
+      mean.re /= state.length; mean.im /= state.length;
+      return state.map(a => sub(c(2 * mean.re, 2 * mean.im), a));
+    }
+
+    function normalize(state) {
+      const norm = Math.sqrt(state.reduce((sum, a) => sum + mag2(a), 0));
+      return state.map(a => c(a.re / norm, a.im / norm));
+    }
+
+    function qftBasis(n, index = 1) {
+      const N = 1 << n;
+      return Array.from({ length: N }, (_, y) => {
+        const theta = 2 * Math.PI * index * y / N;
+        return c(Math.cos(theta) / Math.sqrt(N), Math.sin(theta) / Math.sqrt(N));
+      });
+    }
+
+    function simulate() {
+      const n = Number($('#qubitCount').value);
+      let state = zeroState(n);
+      const ops = [];
+      if (activePreset === 'bell') {
+        state = applyGate(state, n, 'h', n - 1); ops.push(['H', n - 1]);
+        state = applyCnot(state, n, n - 1, 0); ops.push(['CNOT', n - 1, 0]);
+      } else if (activePreset === 'ghz') {
+        state = applyGate(state, n, 'h', n - 1); ops.push(['H', n - 1]);
+        for (let t = 0; t < n - 1; t++) { state = applyCnot(state, n, n - 1, t); ops.push(['CNOT', n - 1, t]); }
+      } else if (activePreset === 'grover') {
+        for (let q = 0; q < n; q++) { state = applyGate(state, n, 'h', q); ops.push(['H', q]); }
+        const marked = 1 << (n - 1);
+        const iterations = Math.max(1, Math.round((Math.PI / 4) * Math.sqrt(1 << n)));
+        for (let i = 0; i < iterations; i++) { state = oraclePhaseFlip(state, marked); state = diffuser(state); ops.push(['G', n - 1]); }
+        state = normalize(state);
+      } else if (activePreset === 'qft') {
+        state = qftBasis(n, 1); ops.push(['QFT', 0]);
+      }
+      for (const g of manualGates) {
+        if (g === 'h') { for (let q = 0; q < n; q++) { state = applyGate(state, n, 'h', q); ops.push(['H', q]); } }
+        if (g === 'x') { state = applyGate(state, n, 'x', 0); ops.push(['X', 0]); }
+        if (g === 'z') { state = applyGate(state, n, 'z', n - 1); ops.push(['Z', n - 1]); }
+        if (g === 'cnot') { state = applyCnot(state, n, n - 1, 0); ops.push(['CNOT', n - 1, 0]); }
+      }
+      lastState = state;
+      renderAll(n, state, ops);
+    }
+
+    function basisLabel(i, n) { return i.toString(2).padStart(n, '0'); }
+    function topProbabilities(state, n, k = 8) {
+      return state.map((a, i) => ({ label: basisLabel(i, n), probability: mag2(a), index: i }))
+        .sort((a, b) => b.probability - a.probability)
+        .slice(0, k);
+    }
+
+    function renderAll(n, state, ops) {
+      const top = topProbabilities(state, n, Math.min(8, state.length));
+      const topOne = top[0];
+      $('#qubitLabel').textContent = `${n} qubits`;
+      $('#stateLabel').textContent = `${state.length.toLocaleString()} amplitudes`;
+      $('#heroQubits').textContent = n;
+      $('#heroStates').textContent = state.length.toLocaleString();
+      $('#heroPeak').textContent = `${(topOne.probability * 100).toFixed(1)}%`;
+      $('#topState').textContent = `|${topOne.label}>`;
+      $('#normState').textContent = Math.sqrt(state.reduce((s, a) => s + mag2(a), 0)).toFixed(3);
+      renderBars(top);
+      renderCircuit(n, ops);
+      renderLog(n, topOne, ops);
+      estimateCapacity();
+    }
+
+    function renderBars(items) {
+      $('#probabilityChart').innerHTML = items.map(item => `
+        <div class="bar-row">
+          <span>|${item.label}></span>
+          <span class="bar-shell"><span class="bar-fill" style="width:${Math.max(1, item.probability * 100)}%"></span></span>
+          <span>${(item.probability * 100).toFixed(1)}%</span>
+        </div>`).join('');
+    }
+
+    function renderCircuit(n, ops) {
+      const perWire = Array.from({ length: n }, () => []);
+      ops.slice(0, 10).forEach(op => {
+        if (op[0] === 'CNOT') { perWire[op[1]].push('<span class="node control">•</span>'); perWire[op[2]].push('<span class="node">X</span>'); }
+        else if (op[0] === 'G') { perWire[op[1]].push('<span class="node phase">G</span>'); }
+        else if (op[0] === 'QFT') { for (let q = 0; q < n; q++) perWire[q].push('<span class="node phase">F</span>'); }
+        else { perWire[op[1]].push(`<span class="node">${op[0]}</span>`); }
+      });
+      $('#circuitView').innerHTML = perWire.map((nodes, q) => `
+        <div class="wire"><span class="wire-label">q${n - 1 - q}</span><span class="wire-track">${nodes.join('')}</span></div>`).join('');
+    }
+
+    function renderLog(n, topOne, ops) {
+      const machine = $('#machineType').selectedOptions[0].text;
+      $('#terminalLog').textContent = [
+        `> preset: ${activePreset.toUpperCase()}`,
+        `> target: ${machine}`,
+        `> qubits: ${n}  amplitudes: ${1 << n}`,
+        `> operations rendered: ${ops.length}`,
+        `> strongest basis state: |${topOne.label}> @ ${(topOne.probability * 100).toFixed(2)}%`,
+        `> mode: classical state-vector simulation, not a physical QPU`
+      ].join('\n');
+    }
+
+    function estimateCapacity() {
+      const ramGiB = Number($('#ramRange').value);
+      const bytes = ramGiB * 1024 ** 3;
+      const dtypeBytes = 8;
+      const raw = Math.floor(Math.log2(bytes / dtypeBytes));
+      const safe = Math.floor(Math.log2(bytes * 0.5 / dtypeBytes));
+      const machine = $('#machineType').value;
+      const machineNote = machine === 'apple'
+        ? 'Apple Silicon: fastest default Mac path with native ARM64 NumPy wheels.'
+        : machine === 'intel'
+          ? 'Intel Mac: supported; expect CPU-vector performance and smaller comfortable demos.'
+          : 'Portable host: supported through Python/NumPy if dependencies install.';
+      $('#ramLabel').textContent = `${ramGiB} GiB`;
+      $('#capacityText').innerHTML = `<strong>${machineNote}</strong><br>Dense complex64 state vector: theoretical ~${raw} qubits, safer interactive ceiling ~${safe} qubits. This supports other Macs, not just M1.`;
+    }
+
+    function drawBloch() {
+      const canvas = $('#blochCanvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2 + 20;
+      const r = Math.min(w, h) * 0.31;
+      const t = animationTick / 56;
+      const grd = ctx.createRadialGradient(cx, cy, r * .1, cx, cy, r * 1.3);
+      grd.addColorStop(0, 'rgba(125,249,255,0.22)');
+      grd.addColorStop(.52, 'rgba(167,139,250,0.08)');
+      grd.addColorStop(1, 'rgba(255,79,216,0)');
+      ctx.fillStyle = grd;
+      ctx.beginPath(); ctx.arc(cx, cy, r * 1.55, 0, Math.PI * 2); ctx.fill();
+      for (let ring = 0; ring < 5; ring++) {
+        ctx.strokeStyle = `rgba(125,249,255,${0.26 - ring * 0.032})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, r * (1 + ring * .11), r * (.25 + ring * .035), t + ring * .33, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,.24)';
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      const points = topProbabilities(lastState.length ? lastState : zeroState(4), Math.log2(lastState.length || 16), 12);
+      points.forEach((p, i) => {
+        const angle = t * (0.7 + i * .04) + i * Math.PI * 2 / points.length;
+        const orbit = r * (.48 + (i % 4) * .13);
+        const x = cx + Math.cos(angle) * orbit;
+        const y = cy + Math.sin(angle * 1.7) * orbit * .42;
+        const size = 4 + p.probability * 22;
+        ctx.fillStyle = i === 0 ? 'rgba(140,255,184,.95)' : i % 2 ? 'rgba(125,249,255,.82)' : 'rgba(255,79,216,.72)';
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 22;
+        ctx.beginPath(); ctx.arc(x, y, size, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(248,251,255,.86)';
+      ctx.font = '12px Geist Mono, monospace';
+      ctx.fillText('LIVE AMPLITUDE FIELD', 24, 34);
+      animationTick++;
+      requestAnimationFrame(drawBloch);
+    }
+
+    $$('.preset').forEach(btn => btn.addEventListener('click', () => {
+      activePreset = btn.dataset.preset;
+      manualGates = [];
+      $$('.preset').forEach(b => b.classList.toggle('active', b === btn));
+      simulate();
+    }));
+    $$('.gate').forEach(btn => btn.addEventListener('click', () => { manualGates.push(btn.dataset.gate); btn.classList.add('active'); setTimeout(() => btn.classList.remove('active'), 220); simulate(); }));
+    $('#qubitCount').addEventListener('input', simulate);
+    $('#ramRange').addEventListener('input', estimateCapacity);
+    $('#machineType').addEventListener('change', simulate);
+
+    activePreset = 'grover';
+    $$('.preset').forEach(b => b.classList.toggle('active', b.dataset.preset === activePreset));
+    simulate();
+    drawBloch();
+  </script>
 </body>
 </html>

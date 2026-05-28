@@ -36,7 +36,7 @@ def save_prob_chart(state, title, filename, top=None):
     for bar, value in zip(bars, values):
         if value > 0.02:
             ax.text(bar.get_x() + bar.get_width() / 2, value + 0.025, f"{value:.1%}", ha="center", fontsize=10)
-    fig.text(0.01, 0.01, "M1 Quantum Lab • classical state-vector quantum simulation on Apple Silicon", color="#cbd5e1")
+    fig.text(0.01, 0.01, "Quantum Mac Lab • classical state-vector quantum simulation for Apple Silicon and Intel Macs", color="#cbd5e1")
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     fig.savefig(ASSETS / filename, facecolor="#020617")
     plt.close(fig)
@@ -48,13 +48,13 @@ def save_dashboard():
     ax.axis("off")
     ax.set_xlim(0, 100)
     ax.set_ylim(0, 100)
-    ax.text(4, 92, "M1 Quantum Lab", fontsize=32, fontweight="bold", color="white")
-    ax.text(4, 86, "Apple Silicon friendly quantum computing simulator", fontsize=17, color="#cbd5e1")
+    ax.text(4, 92, "Quantum Mac Lab", fontsize=32, fontweight="bold", color="white")
+    ax.text(4, 86, "Interactive quantum simulator for Apple Silicon and Intel Macs", fontsize=17, color="#cbd5e1")
 
     cards = [
-        (4, 62, "Apple M1", "8 CPU cores + 8-core GPU\n16 GB unified memory\nMetal-capable ARM64"),
-        (36, 62, "State-vector engine", "complex64 amplitudes\nVectorized gate kernels\nBell / GHZ / Grover / QFT"),
-        (68, 62, "Honest limit", "2^n memory growth\n~30 qubits recommended\nSimulator ≠ physical QPU"),
+        (4, 62, "Apple Silicon", "M1/M2/M3/M4 family\nARM64 NumPy wheels\nMetal-capable GPUs"),
+        (36, 62, "Intel Mac", "CPU vector math path\nPortable NumPy backend\nSame circuit demos"),
+        (68, 62, "Honest limit", "2^n memory growth\nRAM-sized qubit ceiling\nSimulator ≠ physical QPU"),
     ]
     for x, y, title, body in cards:
         rect = plt.Rectangle((x, y), 28, 21, facecolor="#0f172a", edgecolor="#38bdf8", linewidth=1.5)

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+import os
+import platform
 import subprocess
 from typing import Optional
 
@@ -27,10 +29,9 @@ def estimate_state_vector_capacity(
 ) -> CapacityEstimate:
     """Estimate feasible qubit counts for a classical state-vector simulator.
 
-    A full state vector stores 2**n complex amplitudes. On Apple Silicon we use
-    complex64 by default (8 bytes/amplitude) because it doubles the reachable
-    state size compared with complex128 while remaining accurate enough for
-    educational circuits.
+    A full state vector stores 2**n complex amplitudes. The default complex64
+    format uses 8 bytes/amplitude, which doubles the reachable state size versus
+    complex128 while remaining accurate enough for educational circuits.
     """
 
     if memory_bytes <= 0:
@@ -59,6 +60,56 @@ def estimate_state_vector_capacity(
     )
 
 
+def classify_host(cpu: str, arch: str, model: str = "", memory_bytes: str | int = "0") -> dict[str, str]:
+    """Classify a host without assuming the project runs only on an M1 iMac."""
+
+    cpu_clean = cpu or "Unknown CPU"
+    arch_clean = arch or "unknown"
+    model_clean = model or "unknown"
+    memory_clean = str(memory_bytes or "0")
+    model_lower = model_clean.lower()
+    cpu_lower = cpu_clean.lower()
+
+    is_mac = model_lower.startswith(("mac", "imac", "macbook", "macmini", "macpro")) or "apple" in cpu_lower
+
+    if "apple" in cpu_lower and arch_clean == "arm64":
+        mac_family = "Apple Silicon Mac"
+        chip_family = "Apple M-series"
+        accelerator = "Metal-capable Apple GPU"
+        platform_name = "macOS"
+        support_note = "Supported classical quantum simulation host; optimized for ARM64 NumPy wheels."
+    elif is_mac and arch_clean in {"x86_64", "i386", "i686"}:
+        mac_family = "Intel Mac"
+        chip_family = "Intel x86_64"
+        accelerator = "CPU vector math; optional Metal GPU experiments"
+        platform_name = "macOS"
+        support_note = "Supported classical quantum simulation host; use smaller demos than Apple Silicon if memory/BLAS is slower."
+    elif is_mac:
+        mac_family = "Mac"
+        chip_family = arch_clean
+        accelerator = "CPU vector math"
+        platform_name = "macOS"
+        support_note = "Supported classical quantum simulation host with generic Python/NumPy path."
+    else:
+        mac_family = "Non-Mac / unknown"
+        chip_family = arch_clean
+        accelerator = "CPU vector math"
+        platform_name = "Portable Python host"
+        support_note = "Portable classical simulator path; hardware acceleration depends on local NumPy/BLAS."
+
+    return {
+        "cpu": cpu_clean,
+        "architecture": arch_clean,
+        "model": model_clean,
+        "memory_bytes": memory_clean,
+        "platform": platform_name,
+        "mac_family": mac_family,
+        "chip_family": chip_family,
+        "accelerator": accelerator,
+        "support_note": support_note,
+    }
+
+
 def _run_text(command: list[str]) -> Optional[str]:
     try:
         return subprocess.check_output(command, text=True, stderr=subprocess.DEVNULL).strip()
@@ -69,15 +120,11 @@ def _run_text(command: list[str]) -> Optional[str]:
 def inspect_host() -> dict[str, str]:
     """Return non-sensitive host details relevant to simulator sizing."""
 
-    brand = _run_text(["sysctl", "-n", "machdep.cpu.brand_string"]) or "Unknown CPU"
+    brand = _run_text(["sysctl", "-n", "machdep.cpu.brand_string"]) or platform.processor() or "Unknown CPU"
     mem = _run_text(["sysctl", "-n", "hw.memsize"]) or "0"
-    cores = _run_text(["sysctl", "-n", "hw.ncpu"]) or "unknown"
-    arch = _run_text(["uname", "-m"]) or "unknown"
-    metal = "Apple Silicon / Metal-capable" if arch == "arm64" and "Apple" in brand else "Unknown"
-    return {
-        "cpu": brand,
-        "architecture": arch,
-        "cores": cores,
-        "memory_bytes": mem,
-        "accelerator": metal,
-    }
+    cores = _run_text(["sysctl", "-n", "hw.ncpu"]) or str(os.cpu_count() or "unknown")
+    arch = _run_text(["uname", "-m"]) or platform.machine() or "unknown"
+    model = _run_text(["sysctl", "-n", "hw.model"]) or platform.node() or "unknown"
+    profile = classify_host(cpu=brand, arch=arch, model=model, memory_bytes=mem)
+    profile["cores"] = cores
+    return profile

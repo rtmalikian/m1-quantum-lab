@@ -30,7 +30,7 @@ def run_demo(name: str, qubits: int, shots: int) -> None:
     else:
         raise ValueError(f"Unknown demo: {name}")
     elapsed = (time.perf_counter() - start) * 1000
-    print(f"M1 Quantum Lab demo: {name} ({qs.num_qubits} qubits, {qs.state.size:,} amplitudes)")
+    print(f"Quantum Mac Lab demo: {name} ({qs.num_qubits} qubits, {qs.state.size:,} amplitudes)")
     print(f"Simulated in {elapsed:.2f} ms using dense NumPy state-vector math.\n")
     _print_top(qs)
     if shots:
@@ -39,7 +39,7 @@ def run_demo(name: str, qubits: int, shots: int) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Apple Silicon friendly quantum computing simulator demos")
+    parser = argparse.ArgumentParser(description="Mac-friendly quantum computing simulator demos")
     parser.add_argument("demo", choices=["bell", "ghz", "grover", "qft", "random", "hardware"], nargs="?", default="bell")
     parser.add_argument("--qubits", type=int, default=4, help="number of qubits for scalable demos")
     parser.add_argument("--shots", type=int, default=0, help="sample measurements after simulation")

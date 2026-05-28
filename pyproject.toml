@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "m1-quantum-lab"
-version = "0.1.0"
-description = "Apple Silicon friendly quantum computing simulator for learning Bell states, Grover search, QFT, and state-vector limits on an M1 iMac."
+version = "0.2.0"
+description = "Interactive quantum computing simulator for Macs: Apple Silicon, Intel Mac, Bell states, Grover search, QFT, and state-vector limits."
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}
