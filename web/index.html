@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>M1 Quantum Lab — Apple Silicon Quantum Computing Simulator</title>
+  <meta name="description" content="Apple Silicon friendly quantum computing simulator for Bell states, Grover search, QFT, and state-vector learning on an M1 iMac." />
+  <style>
+    body { margin: 0; background: #020617; color: #e2e8f0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
+    main { max-width: 1100px; margin: auto; padding: 64px 24px; }
+    h1 { font-size: clamp(42px, 7vw, 82px); line-height: .92; margin: 0; letter-spacing: -0.06em; }
+    .gradient { background: linear-gradient(90deg, #38bdf8, #a78bfa, #f0abfc); -webkit-background-clip: text; color: transparent; }
+    p { font-size: 20px; color: #cbd5e1; line-height: 1.6; max-width: 780px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; margin-top: 34px; }
+    .card { border: 1px solid rgba(125, 211, 252, .45); border-radius: 24px; padding: 24px; background: rgba(15, 23, 42, .86); box-shadow: 0 20px 70px rgba(56, 189, 248, .12); }
+    .card h2 { color: #7dd3fc; margin: 0 0 10px; }
+    code { color: #86efac; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1><span class="gradient">M1 Quantum Lab</span><br/>Quantum simulation on Apple Silicon.</h1>
+    <p>Run Bell states, GHZ entanglement, Grover search, and QFT locally on a 2021 M1 iMac with a transparent dense state-vector simulator.</p>
+    <div class="grid">
+      <section class="card"><h2>Apple Silicon-aware</h2><p>ARM64 NumPy vectors, <code>complex64</code> amplitudes, hardware capacity estimates.</p></section>
+      <section class="card"><h2>Quantum algorithms</h2><p>Bell, GHZ, Grover, QFT, random circuits, measurement probabilities, and samples.</p></section>
+      <section class="card"><h2>Honest limits</h2><p>Simulator, not a QPU. Shows the exponential memory wall real quantum hardware is meant to beat.</p></section>
+    </div>
+  </main>
+</body>
+</html>
